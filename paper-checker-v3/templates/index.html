@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>IEEE Paper Checker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="IEEE Paper Checker home">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <span>Research Paper Validation</span>
+        </a>
+        <span class="source-note">Publication metadata from Crossref</span>
+      </header>
+
+      <section class="checker-card" aria-labelledby="page-title">
+        <p class="eyebrow">Publication record lookup</p>
+        <h1 id="page-title">IEEE Paper Checker</h1>
+        <p class="intro">Enter a DOI to check whether IEEE published the paper.</p>
+
+        <form id="check-form" novalidate>
+          <label for="doi-input">Paper DOI</label>
+          <p class="field-help" id="doi-help">Enter a DOI such as 10.1109/5.726791 or a doi.org link.</p>
+          <div class="input-row">
+            <input
+              id="doi-input"
+              name="doi"
+              type="text"
+              inputmode="url"
+              autocomplete="url"
+              aria-describedby="doi-help"
+              placeholder="10.1109/5.726791"
+            >
+            <button class="button button-primary" id="check-button" type="submit">Check paper</button>
+          </div>
+          <button class="button button-example" id="example-button" type="button">Try an example</button>
+        </form>
+
+        <section
+          id="result"
+          class="result-panel"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-busy="false"
+          hidden
+        >
+          <section id="category-result" class="result-section" data-status="loading">
+            <p class="section-label">Research category</p>
+            <p id="category-value" class="category-value">Determining category…</p>
+            <p id="category-message" class="result-message" hidden></p>
+          </section>
+          <section id="verification-result" class="result-section" data-status="loading">
+            <p class="section-label">IEEE publication verification</p>
+            <div id="verification-value" class="result-status">Checking publication…</div>
+            <p id="verification-message" class="result-message" hidden></p>
+          </section>
+          <dl id="result-details" class="result-details" hidden></dl>
+          <a id="record-link" class="record-link" target="_blank" rel="noopener noreferrer" hidden>
+            View publication record
+          </a>
+        </section>
+
+        <p class="disclaimer">
+          This checks publication metadata only. It does not certify research,
+          approve findings, or authenticate a PDF.
+        </p>
+      </section>
+
+      <footer class="page-footer">Check the record details to make sure they match the paper you intended.</footer>
+    </main>
+  </body>
+</html>

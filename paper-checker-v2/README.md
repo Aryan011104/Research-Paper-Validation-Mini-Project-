@@ -1,8 +1,9 @@
 # Research Paper Validation
 
 A small Flask API that checks whether Crossref's publication record identifies
-IEEE as the publisher for a DOI. It checks publication metadata only; it does
-not certify research, approve findings, or authenticate a PDF.
+IEEE as the publisher for a DOI and estimates a paper's research topic. The
+IEEE checker evaluates publication metadata only; neither endpoint certifies
+research, approves findings, or authenticates a PDF.
 
 ## Setup on Windows and VS Code
 
@@ -48,3 +49,15 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5000/api/check `
   -ContentType 'application/json' `
   -Body '{"doi":"10.1109/5.726791"}'
 ```
+
+Estimate a research topic with a title, optional abstract, or DOI:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5000/api/category `
+  -ContentType 'application/json' `
+  -Body '{"title":"Real-Time Object Detection"}'
+```
+
+The category endpoint uses a local keyword-and-phrase classifier; DOI requests
+use Crossref to retrieve paper metadata. Its result is an estimate, not a
+publisher-based evaluation.

@@ -151,6 +151,114 @@ def _doi_url(doi):
     return "https://doi.org/" + quote(doi, safe="/")
 
 
+def lookup_paper_details(doi):
+    """Fetch Crossref metadata for research-topic classification."""
+    if not isinstance(doi, str) or not doi.strip():
+        return {
+            "status": "invalid_input",
+            "message": "Enter a DOI in the form 10.xxxx/example.",
+            "doi": None,
+            "title": None,
+            "abstract": None,
+            "subject_terms": [],
+        }
+
+    normalized_doi = normalize_doi(doi)
+    if not DOI_PATTERN.fullmatch(normalized_doi):
+        return {
+            "status": "invalid_input",
+            "message": "Enter a DOI in the form 10.xxxx/example.",
+            "doi": normalized_doi,
+            "title": None,
+            "abstract": None,
+            "subject_terms": [],
+        }
+
+    try:
+        response = requests.get(
+            CROSSREF_API + "/" + quote(normalized_doi, safe=""),
+            timeout=LOOKUP_TIMEOUT_SECONDS,
+            headers={"User-Agent": "ResearchPaperValidation/1.0 (college project)"},
+        )
+    except requests.RequestException:
+        return {
+            "status": "lookup_unavailable",
+            "message": "Crossref could not be reached. Please try again later.",
+            "doi": normalized_doi,
+            "title": None,
+            "abstract": None,
+            "subject_terms": [],
+        }
+
+    if response.status_code == 404:
+        return {
+            "status": "paper_not_found",
+            "message": "Crossref has no record for this DOI.",
+            "doi": normalized_doi,
+            "title": None,
+            "abstract": None,
+            "subject_terms": [],
+        }
+    if response.status_code != 200:
+        return {
+            "status": "lookup_unavailable",
+            "message": "Crossref is temporarily unavailable. Please try again later.",
+            "doi": normalized_doi,
+            "title": None,
+            "abstract": None,
+            "subject_terms": [],
+        }
+
+    try:
+        record = response.json()["message"]
+    except (ValueError, KeyError, TypeError):
+        record = None
+
+    if not isinstance(record, dict):
+        return {
+            "status": "lookup_unavailable",
+            "message": "Crossref returned an unreadable response. Please try again later.",
+            "doi": normalized_doi,
+            "title": None,
+            "abstract": None,
+            "subject_terms": [],
+        }
+
+    record_doi = record.get("DOI")
+    if not isinstance(record_doi, str) or record_doi.strip().casefold() != normalized_doi.casefold():
+        return {
+            "status": "lookup_unavailable",
+            "message": "Crossref returned a record that does not match the requested DOI.",
+            "doi": normalized_doi,
+            "title": None,
+            "abstract": None,
+            "subject_terms": [],
+        }
+
+    title_values = record.get("title")
+    title = (
+        title_values[0].strip()
+        if isinstance(title_values, list)
+        and title_values
+        and isinstance(title_values[0], str)
+        else None
+    )
+    abstract = record.get("abstract")
+    subjects = record.get("subject")
+    return {
+        "status": "ok",
+        "message": "Paper metadata retrieved from Crossref.",
+        "doi": record_doi,
+        "title": title,
+        "abstract": abstract if isinstance(abstract, str) else None,
+        "subject_terms": (
+            [subject.strip() for subject in subjects if isinstance(subject, str) and subject.strip()]
+            if isinstance(subjects, list)
+            else []
+        ),
+    }
+
+
 def validate_paper(doi, title=None, authors=None):
     """Return a consistent publication-validation result for a DOI."""
     if title is not None and not isinstance(title, str):

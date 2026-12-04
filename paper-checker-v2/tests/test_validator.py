@@ -231,3 +231,153 @@ def test_lookup_failure_returns_503(client, monkeypatch):
 
     assert response.status_code == 503
     assert response.get_json()["status"] == "lookup_unavailable"
+
+
+def test_category_title_only_classifies_specific_phrase(client):
+    response = client.post(
+        "/api/category",
+        json={"title": "Real-Time Object Detection"},
+    )
+    result = response.get_json()
+
+    assert response.status_code == 200
+    assert result["status"] == "classified"
+    assert result["category"] == "Computer Vision and Image Processing"
+    assert result["matched_terms"] == ["object detection"]
+    assert result["evidence_fields"] == ["title"]
+
+
+def test_category_classifies_markup_stripped_abstract(client):
+    response = client.post(
+        "/api/category",
+        json={
+            "title": "A study of network events",
+            "abstract": "<jats:p>Intrusion detection for connected devices.</jats:p>",
+        },
+    )
+    result = response.get_json()
+
+    assert response.status_code == 200
+    assert result["status"] == "classified"
+    assert result["category"] == "Cybersecurity"
+    assert result["matched_terms"] == ["intrusion detection"]
+    assert result["evidence_fields"] == ["abstract"]
+
+
+def test_category_broad_words_alone_are_insufficient(client):
+    response = client.post(
+        "/api/category",
+        json={"title": "Learning models for a system"},
+    )
+    result = response.get_json()
+
+    assert response.status_code == 200
+    assert result["status"] == "insufficient_evidence"
+    assert result["category"] is None
+
+
+def test_category_doi_uses_title_when_abstract_is_missing(client, monkeypatch):
+    mock_response(
+        monkeypatch,
+        FakeResponse(
+            payload={
+                "message": {
+                    "DOI": "10.1109/5.726791",
+                    "title": ["Real-Time Object Detection"],
+                }
+            }
+        ),
+    )
+
+    response = client.post("/api/category", json={"doi": "10.1109/5.726791"})
+    result = response.get_json()
+
+    assert response.status_code == 200
+    assert result["status"] == "classified"
+    assert result["title"] == "Real-Time Object Detection"
+    assert result["doi"] == "10.1109/5.726791"
+    assert result["category"] == "Computer Vision and Image Processing"
+    assert result["evidence_fields"] == ["title"]
+
+
+def test_category_equal_topic_evidence_is_ambiguous(client):
+    response = client.post(
+        "/api/category",
+        json={"title": "Machine Translation and Semantic Segmentation"},
+    )
+    result = response.get_json()
+
+    assert response.status_code == 200
+    assert result["status"] == "ambiguous"
+    assert result["category"] is None
+    assert result["candidate_categories"] == [
+        "Computer Vision and Image Processing",
+        "Natural Language Processing",
+    ]
+
+
+def test_category_unrelated_title_has_insufficient_evidence(client):
+    response = client.post(
+        "/api/category",
+        json={"title": "A history of ancient poetry"},
+    )
+    result = response.get_json()
+
+    assert response.status_code == 200
+    assert result["status"] == "insufficient_evidence"
+    assert result["category"] is None
+    assert result["candidate_categories"] == []
+
+
+def test_category_lookup_timeout_is_unavailable(client, monkeypatch):
+    def timeout(*args, **kwargs):
+        raise requests.Timeout()
+
+    monkeypatch.setattr(validator.requests, "get", timeout)
+
+    response = client.post("/api/category", json={"doi": "10.1109/5.726791"})
+    result = response.get_json()
+
+    assert response.status_code == 503
+    assert result["status"] == "lookup_unavailable"
+    assert result["category"] is None
+    assert result["matched_terms"] == []
+
+
+def test_category_doi_not_found_is_distinct(client, monkeypatch):
+    mock_response(monkeypatch, FakeResponse(status_code=404))
+
+    response = client.post("/api/category", json={"doi": "10.1109/5.726791"})
+
+    assert response.status_code == 404
+    assert response.get_json()["status"] == "paper_not_found"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{}, {"title": 42}, {"doi": ["10.1109/5.726791"]}, {"abstract": "machine learning"}],
+)
+def test_category_rejects_empty_or_invalid_input(client, payload):
+    response = client.post("/api/category", json=payload)
+
+    assert response.status_code == 400
+    assert response.get_json()["status"] == "invalid_input"
+    assert set(response.get_json()) == {
+        "status",
+        "title",
+        "doi",
+        "category",
+        "candidate_categories",
+        "matched_terms",
+        "evidence_fields",
+        "message",
+    }
+
+
+def test_existing_ieee_check_route_still_works(client, monkeypatch):
+    mock_response(monkeypatch, FakeResponse(payload=crossref_record()))
+
+    response = client.post("/api/check", json={"doi": "10.1109/5.726791"})
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "published_by_ieee"
