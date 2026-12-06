@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>IEEE Paper Checker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="IEEE Paper Checker home">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <span>Research Paper Validation</span>
+        </a>
+        <span class="source-note">Local PDF format check · Crossref DOI lookup</span>
+      </header>
+
+      <section class="tool-section format-section" aria-labelledby="format-title">
+        <p class="eyebrow">IEEE conference proceedings · US Letter</p>
+        <h1 id="format-title">Check IEEE PDF Format</h1>
+        <p class="intro">
+          Check a draft locally against the general IEEE conference template.
+          Your PDF is not sent to an external service.
+        </p>
+
+        <form id="format-form">
+          <div
+            id="pdf-drop-zone"
+            class="drop-zone"
+            role="group"
+            aria-describedby="pdf-upload-help pdf-file-name"
+          >
+            <input
+              id="pdf-file-input"
+              name="file"
+              type="file"
+              accept=".pdf,application/pdf"
+              hidden
+            >
+            <span class="upload-icon" aria-hidden="true">PDF</span>
+            <p class="drop-title">Drag and drop your PDF here</p>
+            <p id="pdf-upload-help" class="field-help">PDF files only · Maximum upload size 15 MiB</p>
+            <button class="button button-secondary" id="choose-pdf-button" type="button">Choose PDF</button>
+            <p id="pdf-file-name" class="file-name">No PDF selected.</p>
+          </div>
+          <p id="pdf-upload-error" class="form-error" role="alert" hidden></p>
+          <button class="button button-primary submit-button" id="format-submit" type="submit" disabled>
+            Check format
+          </button>
+        </form>
+
+        <section
+          id="format-result"
+          class="result-panel"
+          aria-live="polite"
+          aria-busy="false"
+          hidden
+        >
+          <h2 id="format-result-status" class="result-heading"></h2>
+          <p id="format-profile" class="result-message"></p>
+          <ol id="format-findings" class="report-list"></ol>
+          <section id="format-unchecked-section" class="report-subsection" hidden>
+            <h3>Unchecked items</h3>
+            <ul id="format-unchecked" class="report-list"></ul>
+          </section>
+          <section id="format-human-review-section" class="report-subsection" hidden>
+            <h3>Human review still required</h3>
+            <ul id="format-human-review" class="report-list"></ul>
+          </section>
+        </section>
+      </section>
+
+      <section class="tool-section" aria-labelledby="category-title">
+        <p class="eyebrow">Research topic</p>
+        <h2 id="category-title">Topic Classifier</h2>
+        <p class="intro">Enter a paper DOI to classify its research topic from its publication metadata.</p>
+        <form id="category-form" class="lookup-form">
+          <label for="category-doi">Paper DOI</label>
+          <div class="input-row">
+            <input
+              id="category-doi"
+              name="doi"
+              type="text"
+              inputmode="url"
+              autocomplete="url"
+              placeholder="10.1109/CVPR.2016.91"
+            >
+            <button class="button button-primary" id="category-button" type="submit">Classify topic</button>
+          </div>
+          <button class="button button-example" id="category-example" type="button">Try an example</button>
+        </form>
+        <section id="category-output" class="result-panel" aria-live="polite" hidden>
+          <p id="category-value" class="category-value"></p>
+          <p id="category-message" class="result-message"></p>
+        </section>
+      </section>
+
+      <section class="tool-section" aria-labelledby="doi-title">
+        <p class="eyebrow">Publication record lookup</p>
+        <h2 id="doi-title">DOI Checker</h2>
+        <p class="intro">Enter a DOI to check whether IEEE published the paper.</p>
+        <form id="doi-form" class="lookup-form" novalidate>
+          <label for="doi-input">Paper DOI</label>
+          <p class="field-help" id="doi-help">Enter a DOI such as 10.1109/5.726791 or a doi.org link.</p>
+          <div class="input-row">
+            <input
+              id="doi-input"
+              name="doi"
+              type="text"
+              inputmode="url"
+              autocomplete="url"
+              aria-describedby="doi-help"
+              placeholder="10.1109/5.726791"
+            >
+            <button class="button button-primary" id="doi-check-button" type="submit">Check paper</button>
+          </div>
+          <button class="button button-example" id="doi-example" type="button">Try an example</button>
+        </form>
+        <section id="doi-output" class="result-panel" aria-live="polite" hidden>
+          <div id="verification-result" data-status="loading">
+            <p id="verification-value" class="result-status"></p>
+            <p id="verification-message" class="result-message"></p>
+          </div>
+          <dl id="result-details" class="result-details" hidden></dl>
+          <a id="record-link" class="record-link" target="_blank" rel="noopener noreferrer" hidden>
+            View publication record
+          </a>
+        </section>
+        <p class="disclaimer">
+          Publication lookup does not certify research, approve findings, or authenticate a PDF.
+        </p>
+      </section>
+
+      <footer class="page-footer">Formatting feedback is not a prediction of conference acceptance.</footer>
+    </main>
+  </body>
+</html>
